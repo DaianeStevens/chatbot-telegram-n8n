@@ -1,0 +1,41 @@
+services:
+  n8n:
+    image: n8nio/n8n:1.114.3
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    volumes:
+      - ./n8n-data:/home/node/.n8n
+    environment:
+      - GENERIC_TIMEZONE=America/Sao_Paulo
+      - TZ=America/Sao_Paulo
+      - DB_SQLITE_POOL_SIZE=5
+      - N8N_TRUST_PROXY=1
+      - N8N_PROXY_HOPS=1
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      - N8N_GIT_NODE_DISABLE_BARE_REPOS=true
+      - OPENWEATHER_API_KEY=${OPENWEATHER_API_KEY}
+      - WEBHOOK_URL=https://${NGROK_DOMAIN}
+    networks:
+      - n8n-ftr
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    ports: 
+      - 4040:4040
+    volumes: 
+      - ./ngrok.yml:/etc/ngrok.yml
+    command: http --domain=${NGROK_DOMAIN} n8n:5678
+    environment:
+      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
+    restart: always
+    networks:
+      - n8n-ftr
+    depends_on:
+      - n8n
+
+networks:
+  n8n-ftr:
+    driver: bridge

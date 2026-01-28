@@ -1,0 +1,278 @@
+{
+  "name": "workflow-telegram-chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        176
+      ],
+      "id": "42faf840-7e74-4da1-b7d4-2b0055eabe5e",
+      "name": "Entrada Telegram",
+      "webhookId": "33137c20-9847-41c2-ae66-6300a62ff938",
+      "credentials": {
+        "telegramApi": {
+          "id": "JCYE8VxcmteNpCCq",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a0b9547-e040-4aba-9b45-1dd78e895758",
+              "name": "queue",
+              "value": "={{\n  (() => {\n    const text = $json.message.text.trim().toLowerCase();\n    const parts = text.split(\",\");\n\n    const city =\n      parts[0].charAt(0).toUpperCase() +\n      parts[0].slice(1);\n\n    const state = (parts[1] || \"\").toLowerCase();\n\n    return city + \",\" + state + \",br\";\n  })()\n}}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        176
+      ],
+      "id": "ed451f49-b5d9-4b0a-a912-f092d3813b15",
+      "name": "Formatar Cidade"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "da497b99-db54-455d-9c86-96a67c150fa8",
+              "leftValue": "={{$json.main?.temp}}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        592,
+        176
+      ],
+      "id": "47d12de3-2e59-4f39-8821-79e0e33b02c7",
+      "name": "Validar Resposta"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "83c27203-f60d-4848-be94-cbcc7a6d0b94",
+              "name": "response",
+              "value": "={{\n  (() => {\n    const weather = $json.weather[0].main;\n\n    const emojiMap = {\n      Clear: \"☀️\",\n      Clouds: \"☁️\",\n      Rain: \"🌧️\",\n      Drizzle: \"🌦️\",\n      Thunderstorm: \"⛈️\",\n      Snow: \"❄️\",\n      Mist: \"🌫️\",\n      Fog: \"🌫️\",\n      Haze: \"🌫️\"\n    };\n\n    const emoji = emojiMap[weather] || \"🌡️\";\n\n    return (\n      emoji + \" A temperatura em \" + $json.name +\n      \" é de \" + Math.round($json.main.temp) + \"°C,  \" +\n      $json.weather[0].description +\n      \"! A sensação é de \" + Math.round($json.main.feels_like) + \"°C e a umidade \" +\n      $json.main.humidity + \"%.\"\n    );\n  })()\n}}\n",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        80
+      ],
+      "id": "1a70230d-d6ee-4a21-973a-6ce304e5bdbe",
+      "name": "Montar Mensagem"
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Entrada Telegram\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "❌ Não foi possível encontrar a Cidade. Tente novamente! Use o formato Cidade,UF (ex.: São Paulo,SP).",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        800,
+        272
+      ],
+      "id": "9b84c478-9b8c-4c0f-97a8-085ebbaa6f25",
+      "name": "Enviar Erro",
+      "webhookId": "48be55cd-5ae1-48c6-8d0d-65ba3995f272",
+      "credentials": {
+        "telegramApi": {
+          "id": "JCYE8VxcmteNpCCq",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{$node[\"Entrada Telegram\"].json[\"message\"][\"chat\"][\"id\"]}}",
+        "text": "={{$json.response}}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1008,
+        80
+      ],
+      "id": "ebda1faa-e965-455f-ab87-2ee539190a6d",
+      "name": "Enviar Resposta",
+      "webhookId": "a906c5e4-4fd7-438b-a031-4a760175645e",
+      "credentials": {
+        "telegramApi": {
+          "id": "JCYE8VxcmteNpCCq",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "Desafio Fase 2 - Bot de Clima no Telegram com N8N\nDaiane Stevens"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "1aa62ed2-91c8-4c3d-bce5-5fe359db8858",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "url": "https://api.openweathermap.org/data/2.5/weather",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "q",
+              "value": "={{ $json.queue }}"
+            },
+            {
+              "name": "appid",
+              "value": "={{$env.OPENWEATHER_API_KEY}}"
+            },
+            {
+              "name": "lang",
+              "value": "pt_br"
+            },
+            {
+              "name": "units",
+              "value": "metric"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        384,
+        176
+      ],
+      "id": "b2b318b3-5dff-417e-a816-c4088c2ec37f",
+      "name": "Consultar API OpenWeather",
+      "alwaysOutputData": false,
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Entrada Telegram": {
+      "main": [
+        [
+          {
+            "node": "Formatar Cidade",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formatar Cidade": {
+      "main": [
+        [
+          {
+            "node": "Consultar API OpenWeather",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validar Resposta": {
+      "main": [
+        [
+          {
+            "node": "Montar Mensagem",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Erro",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Montar Mensagem": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar API OpenWeather": {
+      "main": [
+        [
+          {
+            "node": "Validar Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ddfa3efa-425e-48d8-829c-257beb8c0322",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "9071d0c7d2fa66d8ea62bb3c745af36dc76c46de91f6b6f56c2e6f933c12bb57"
+  },
+  "id": "5H9fg6hOm6mQMXGn",
+  "tags": []
+}
